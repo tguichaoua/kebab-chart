@@ -18,5 +18,12 @@
         (start: datetime(year: 2025, month: 1, day: 28), end: datetime(year: 2025, month: 2, day: 9)),
       ),
     ),
+    (
+      spans: (
+        // Both `start` and `end` are optionals, they will be replaced respectively by the earliest and the latest date
+        (end: datetime(year: 2025, month: 1, day: 17)),
+        (start: datetime(year: 2025, month: 1, day: 28)),
+      ),
+    ),
   ),
 )
