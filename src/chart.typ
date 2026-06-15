@@ -79,8 +79,8 @@
   /// - `spans`: a list of time spans.
   ///
   /// Span is a dictionary with the following properties:
-  /// - `start`: a datetime that defined the start of the span.
-  /// - `end`: a datetime that defined the end of the span.
+  /// - `start`: a datetime that defined the start of the span, use `start-date` if not undefined.
+  /// - `end`: a datetime that defined the end of the span, use `end-date` if undefined.
   /// - `stroke`: the stoke used to render the span.
   /// - `fill`: the fill used to render the span.
   ///
@@ -118,6 +118,7 @@
       let min-date = normalize-dt(datetime(year: 5000, month: 12, day: 31))
       for entry in data {
         for span in entry.spans {
+          if not "start" in span { continue }
           if normalize-dt(span.start) < min-date {
             min-date = normalize-dt(span.start)
           }
@@ -132,6 +133,7 @@
       let max-date = normalize-dt(datetime(year: 1900, month: 1, day: 1))
       for entry in data {
         for span in entry.spans {
+          if not "end" in span { continue }
           if normalize-dt(span.end) > max-date {
             max-date = normalize-dt(span.end)
           }
@@ -239,8 +241,8 @@
         let fill = span.at("fill", default: auto)
         let stroke = span.at("stroke", default: auto)
         bar(
-          normalize-dt(span.start),
-          normalize-dt(span.end),
+          normalize-dt(span.at("start", default: visible-start-dt)),
+          normalize-dt(span.at("end", default: visible-end-dt)),
           y,
           fill: fill,
           stroke: stroke,
