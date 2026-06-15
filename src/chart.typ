@@ -2,6 +2,17 @@
 
 #import "dt.typ": is-midnight, midnight, normalize-dt
 
+/// Returns the value at `key` in the dictionary `dict`, or `fallback`
+/// if the key is undefined or sets to `auto`.
+#let get-prop(dict, key, fallback) = {
+  let e = dict.at(key, default: auto)
+  if e == auto {
+    fallback
+  } else {
+    e
+  }
+}
+
 /// A time range chart with multiple lines and spans per line.
 ///
 /// `ticks` and `bookmarks` may accept a function that received a dictionary with the following values:
@@ -79,8 +90,8 @@
   /// - `spans`: a list of time spans.
   ///
   /// Span is a dictionary with the following properties:
-  /// - `start`: a datetime that defined the start of the span, use `start-date` if not undefined.
-  /// - `end`: a datetime that defined the end of the span, use `end-date` if undefined.
+  /// - `start`: a datetime that defined the start of the span, if undefined or `auto` uses `start-date`.
+  /// - `end`: a datetime that defined the end of the span, if undefined or `auto` uses `end-date`.
   /// - `stroke`: the stoke used to render the span.
   /// - `fill`: the fill used to render the span.
   ///
@@ -118,9 +129,11 @@
       let min-date = normalize-dt(datetime(year: 5000, month: 12, day: 31))
       for entry in data {
         for span in entry.spans {
-          if not "start" in span { continue }
-          if normalize-dt(span.start) < min-date {
-            min-date = normalize-dt(span.start)
+          let start-dt = get-prop(span, "start", none)
+          if start-dt == none { continue }
+          let start-dt = normalize-dt(start-dt)
+          if start-dt < min-date {
+            min-date = start-dt
           }
         }
       }
@@ -133,9 +146,11 @@
       let max-date = normalize-dt(datetime(year: 1900, month: 1, day: 1))
       for entry in data {
         for span in entry.spans {
-          if not "end" in span { continue }
-          if normalize-dt(span.end) > max-date {
-            max-date = normalize-dt(span.end)
+          let end-dt = get-prop(span, "end", none)
+          if end-dt == none { continue }
+          let end-dt = normalize-dt(end-dt)
+          if end-dt > max-date {
+            max-date = end-dt
           }
         }
       }
@@ -241,8 +256,8 @@
         let fill = span.at("fill", default: auto)
         let stroke = span.at("stroke", default: auto)
         bar(
-          normalize-dt(span.at("start", default: visible-start-dt)),
-          normalize-dt(span.at("end", default: visible-end-dt)),
+          normalize-dt(get-prop(span, "start", visible-start-dt)),
+          normalize-dt(get-prop(span, "end", visible-end-dt)),
           y,
           fill: fill,
           stroke: stroke,
