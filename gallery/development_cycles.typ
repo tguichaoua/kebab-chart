@@ -63,6 +63,11 @@
   align(horizon, stack(dir: ltr, spacing: 10pt, ..LEGENDS.map(((name, color)) => label(name, color))))
 }
 
+#let midnight(dt) = {
+  assert(type(dt) == datetime)
+  datetime(year: dt.year(), month: dt.month(), day: dt.day(), hour: 0, minute: 0, second: 0)
+}
+
 #kebab-chart(
   data,
 
@@ -75,7 +80,7 @@
     let ticks = ()
 
     // Add a tick at the begin of each 2 weeks cycles
-    let i = dates.data-start
+    let i = midnight(dates.data-start)
     while i < end {
       ticks.push(i)
       i += duration(days: 14)
@@ -98,13 +103,13 @@
     let marks = ()
 
     // Select the next saturday from start
-    let i = if start.weekday() == 6 {
+    let i = midnight(if start.weekday() == 6 {
       start
     } else if start.weekday() < 6 {
       start + duration(days: 6 - start.weekday())
     } else {
       start + duration(days: 13 - start.weekday())
-    }
+    })
 
     // Add a gray zone for each week-ends
     while i < end {
@@ -121,11 +126,11 @@
 
     // Select the next monday from start
     start = dates.data-start
-    let i = if start.weekday() == 1 {
+    let i = midnight(if start.weekday() == 1 {
       start
     } else {
       start + duration(days: 8 - start.weekday())
-    }
+    })
 
     let j = 0
     while i < end {

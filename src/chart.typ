@@ -1,5 +1,7 @@
 #import "@preview/cetz:0.4.2"
 
+#import "dt.typ": is-midnight, midnight, normalize-dt
+
 /// A time range chart with multiple lines and spans per line.
 ///
 /// `ticks` and `bookmarks` may accept a function that received a dictionary with the following values:
@@ -113,11 +115,11 @@
     let data-end-dt = end-date
 
     if data-start-dt == auto {
-      let min-date = datetime(year: 5000, month: 12, day: 31)
+      let min-date = normalize-dt(datetime(year: 5000, month: 12, day: 31))
       for entry in data {
         for span in entry.spans {
-          if span.start < min-date {
-            min-date = span.start
+          if normalize-dt(span.start) < min-date {
+            min-date = normalize-dt(span.start)
           }
         }
       }
@@ -125,12 +127,13 @@
       data-start-dt = min-date
     }
 
+
     if data-end-dt == auto {
-      let max-date = datetime(year: 1900, month: 1, day: 1)
+      let max-date = normalize-dt(datetime(year: 1900, month: 1, day: 1))
       for entry in data {
         for span in entry.spans {
-          if span.end > max-date {
-            max-date = span.end
+          if normalize-dt(span.end) > max-date {
+            max-date = normalize-dt(span.end)
           }
         }
       }
@@ -140,6 +143,9 @@
 
     assert(type(data-start-dt) == datetime, message: "'start-date' is expected to be a datetime")
     assert(type(data-end-dt) == datetime, message: "'end-date' is expected to be a datetime")
+
+    data-start-dt = normalize-dt(data-start-dt)
+    data-end-dt = normalize-dt(data-end-dt)
 
     let visible-start-dt = data-start-dt - date-padding
     let visible-end-dt = data-end-dt + date-padding
@@ -186,9 +192,9 @@
 
     /* -------------------------------------------------------------------------- */
 
-    let UNIT-PER-DAYS = (width - labels-width) / (visible-end-dt - visible-start-dt).days()
+    let UNIT-PER-SECONDS = (width - labels-width) / (visible-end-dt - visible-start-dt).seconds()
 
-    let dt-to-x(dt, start: visible-start-dt) = (dt - start).days() * UNIT-PER-DAYS
+    let dt-to-x(dt, start: visible-start-dt) = (dt - start).seconds() * UNIT-PER-SECONDS
 
     let is-date-visible(dt) = dt >= visible-start-dt and dt <= visible-end-dt
 
@@ -233,8 +239,8 @@
         let fill = span.at("fill", default: auto)
         let stroke = span.at("stroke", default: auto)
         bar(
-          span.start,
-          span.end,
+          normalize-dt(span.start),
+          normalize-dt(span.end),
           y,
           fill: fill,
           stroke: stroke,
@@ -262,11 +268,11 @@
       let color
 
       if type(tick) == datetime {
-        dt = tick
+        dt = normalize-dt(tick)
         tick-content = dt.display(date-format)
         color = auto
       } else if type(tick) == dictionary {
-        dt = tick.at("date")
+        dt = normalize-dt(tick.at("date"))
         tick-content = tick.at("content")
         color = tick.at("color", default: auto)
       } else {
@@ -294,11 +300,14 @@
     for mark in bookmarks {
       // assert the bookmark is visible
       if type(mark.date) == datetime {
-        if not is-date-visible(mark.date) {
+        if not is-date-visible(normalize-dt(mark.date)) {
           continue
         }
       } else {
         let (start, end) = mark.date
+        let start = normalize-dt(start)
+        let end = normalize-dt(end)
+
         if end <= visible-start-dt or start >= visible-end-dt {
           continue
         }
@@ -309,7 +318,7 @@
 
       on-layer(layer, {
         if type(mark.date) == datetime {
-          let x = dt-to-x(mark.date)
+          let x = dt-to-x(normalize-dt(mark.date))
           line((x, 0), (x, TOP), stroke: mark.at("stroke", default: auto))
           if "content" in mark {
             content(
@@ -321,6 +330,9 @@
           }
         } else {
           let (start, end) = mark.date
+          let start = normalize-dt(start)
+          let end = normalize-dt(end)
+
           if start < visible-start-dt {
             start = visible-start-dt
           }
@@ -343,7 +355,11 @@
     /* -------------------------------------------------------------------------- */
 
     if weekdays != none {
-      let i = visible-start-dt
+      let i = if is-midnight(visible-start-dt) {
+        visible-start-dt
+      } else {
+        midnight(visible-start-dt) + duration(days: 1)
+      }
 
       while i < visible-end-dt {
         let a = dt-to-x(i)
